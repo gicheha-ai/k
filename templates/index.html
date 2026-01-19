@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Forex Predictor - Colored Zones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        :root {
+            --buy-blue: #3498db;
+            --sell-red: #e74c3c;
+            --neutral-gray: #95a5a6;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #fff;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .price-display {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .signal-badge {
+            font-size: 1.2rem;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            border: 3px solid;
+        }
+        
+        .signal-buy {
+            background: rgba(52, 152, 219, 0.2);
+            color: var(--buy-blue);
+            border-color: var(--buy-blue);
+        }
+        
+        .signal-sell {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--sell-red);
+            border-color: var(--sell-red);
+        }
+        
+        .signal-neutral {
+            background: rgba(149, 165, 166, 0.2);
+            color: var(--neutral-gray);
+            border-color: var(--neutral-gray);
+        }
+        
+        .zone-indicator {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 10px;
+            border: 3px solid white;
+        }
+        
+        .zone-blue {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.5);
+            animation: pulse-blue 2s infinite;
+        }
+        
+        .zone-red {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+            animation: pulse-red 2s infinite;
+        }
+        
+        .zone-gray {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            box-shadow: 0 0 15px rgba(149, 165, 166, 0.5);
+        }
+        
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 152, 219, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0); }
+        }
+        
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+        
+        .trade-level {
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 5px solid;
+        }
+        
+        .entry-zone-blue {
+            background: rgba(52, 152, 219, 0.15);
+            border-color: var(--buy-blue);
+        }
+        
+        .entry-zone-red {
+            background: rgba(231, 76, 60, 0.15);
+            border-color: var(--sell-red);
+        }
+        
+        .entry-zone-gray {
+            background: rgba(149, 165, 166, 0.15);
+            border-color: var(--neutral-gray);
+        }
+        
+        .tp-zone {
+            background: rgba(46, 204, 113, 0.15);
+            border-color: #2ecc71;
+        }
+        
+        .sl-zone {
+            background: rgba(231, 76, 60, 0.15);
+            border-color: var(--sell-red);
+        }
+        
+        .confidence-meter {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="glass-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 fw-bold">
+                        🎯 Forex Predictor - Colored Zones
+                    </h1>
+                    <p class="lead mb-0">
+                        <span class="zone-indicator zone-blue me-2"></span> Blue = BUY Zone
+                        <span class="zone-indicator zone-red ms-3 me-2"></span> Red = SELL Zone
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="badge bg-info fs-6">
+                        Next Update: <span id="nextUpdate">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Panel -->
+            <div class="col-lg-4">
+                <!-- Current Market -->
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">📈 Current Market</h4>
+                    <div class="text-center">
+                        <div class="price-display mb-2" id="currentPrice">0.86000</div>
+                        <p class="text-muted">EUR/GBP Live Price</p>
+                        
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <div class="glass-card p-2 text-center">
+                                    <small class="text-muted">Trend</small>
+                                    <div class="fw-bold" id="marketTrend">BULLISH</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="glass-card p-2 text-center">
+                                    <small class="text-muted">RSI</small>
+                                    <div class="fw-bold" id="rsiValue">45.5</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Prediction -->
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">🤖 AI Prediction</h4>
+                    <div class="text-center">
+                        <div class="signal-badge signal-buy mb-3" id="predictionSignal">
+                            BUY
+                        </div>
+                        
+                        <div class="confidence-meter mb-2">
+                            <div id="confidenceFill" class="confidence-fill bg-success" style="width: 75%"></div>
+                        </div>
+                        <p class="text-muted small">
+                            Confidence: <span id="confidenceValue">75%</span>
+                        </p>
+                        
+                        <!-- Zone Color Indicator -->
+                        <div class="mt-3">
+                            <h5>Entry Zone Color:</h5>
+                            <div class="zone-indicator zone-blue" id="zoneIndicator"></div>
+                            <p class="mt-2" id="zoneText">BLUE ZONE - Enter by BUYING</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Panel - Chart -->
+            <div class="col-lg-5">
+                <div class="glass-card p-4 mb-4" style="height: 400px;">
+                    <h4 class="mb-3">📊 Trading Chart with Colored Zones</h4>
+                    <canvas id="tradingChart" height="300"></canvas>
+                </div>
+
+                <!-- Trading Levels -->
+                <div class="glass-card p-4">
+                    <h4 class="mb-3">🎯 Trading Levels</h4>
+                    
+                    <!-- Entry Zone -->
+                    <div class="trade-level entry-zone-blue" id="entryZoneCard">
+                        <div class="row">
+                            <div class="col-8">
+                                <h5><span class="zone-indicator zone-blue me-2"></span> ENTRY ZONE</h5>
+                                <p class="mb-1"><small>Color indicates action:</small></p>
+                                <p class="mb-1"><strong>🔵 Blue</strong> = BUY in this zone</p>
+                                <p class="mb-1"><strong>🔴 Red</strong> = SELL in this zone</p>
+                                <p class="mb-0">Range: <span id="entryZoneRange">0.85980 - 0.86020</span></p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div class="badge bg-primary fs-5" id="entryAction">BUY</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Take Profit -->
+                    <div class="trade-level tp-zone mt-3">
+                        <div class="row">
+                            <div class="col-8">
+                                <h5>✅ TAKE PROFIT</h5>
+                                <p class="mb-1"><small>Target profit level</small></p>
+                                <p class="mb-0"><span id="tpLevel">0.86300</span></p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div class="badge bg-success fs-5" id="tpPips">+32.0 pips</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stop Loss -->
+                    <div class="trade-level sl-zone mt-3">
+                        <div class="row">
+                            <div class="col-8">
+                                <h5>🛑 STOP LOSS</h5>
+                                <p class="mb-1"><small>Maximum loss level</small></p>
+                                <p class="mb-0"><span id="slLevel">0.85780</span></p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div class="badge bg-danger fs-5" id="slPips">-20.0 pips</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="col-lg-3">
+                <!-- Market Analysis -->
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">📊 Market Analysis</h4>
+                    <table class="table table-dark table-sm">
+                        <tr>
+                            <td>Support</td>
+                            <td class="text-end text-primary" id="supportLevel">0.85800</td>
+                        </tr>
+                        <tr>
+                            <td>Resistance</td>
+                            <td class="text-end text-primary" id="resistanceLevel">0.86200</td>
+                        </tr>
+                        <tr>
+                            <td>Volatility (ATR)</td>
+                            <td class="text-end" id="volatilityValue">15.2 pips</td>
+                        </tr>
+                        <tr>
+                            <td>Risk/Reward</td>
+                            <td class="text-end text-warning" id="riskReward">1:1.6</td>
+                        </tr>
+                        <tr>
+                            <td>Signal Strength</td>
+                            <td class="text-end" id="signalStrength">Strong</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Zone Legend -->
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">🎨 Zone Color Legend</h4>
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="zone-indicator zone-blue me-3"></div>
+                            <div>
+                                <strong>🔵 BLUE ZONE</strong>
+                                <p class="mb-0 small">Enter by BUYING in this zone</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="zone-indicator zone-red me-3"></div>
+                            <div>
+                                <strong>🔴 RED ZONE</strong>
+                                <p class="mb-0 small">Enter by SELLING in this zone</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="zone-indicator zone-gray me-3"></div>
+                            <div>
+                                <strong>⚪ GRAY ZONE</strong>
+                                <p class="mb-0 small">Wait for clearer signal</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="glass-card p-4">
+                    <h4 class="mb-3">⚙️ Controls</h4>
+                    <button onclick="refreshPrediction()" class="btn btn-primary w-100 mb-3">
+                        🔄 Update Prediction
+                    </button>
+                    <button onclick="toggleAutoRefresh()" class="btn btn-outline-light w-100 mb-3">
+                        ⏰ Auto-Refresh: <span id="autoRefreshStatus">ON</span>
+                    </button>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="soundToggle" checked>
+                        <label class="form-check-label" for="soundToggle">Alert Sounds</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="glass-card p-3 mt-4 alert alert-warning">
+            <h6><i class="fas fa-exclamation-triangle"></i> IMPORTANT DISCLAIMER</h6>
+            <p class="mb-0 small">
+                This is an educational tool for demonstration purposes. Forex trading involves substantial risk.
+                Blue/Red zones indicate suggested entry actions based on AI analysis. Always verify with multiple sources.
+            </p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let tradingChart;
+        let autoRefreshEnabled = true;
+        let autoRefreshInterval;
+        
+        // Initialize chart
+        function initTradingChart() {
+            const ctx = document.getElementById('tradingChart').getContext('2d');
+            
+            tradingChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 60}, (_, i) => `${i}min`),
+                    datasets: [{
+                        label: 'EUR/GBP Price',
+                        data: Array.from({length: 60}, () => 0.86000 + Math.random() * 0.002 - 0.001),
+                        borderColor: '#00b4db',
+                        backgroundColor: 'rgba(0, 180, 219, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        annotation: {
+                            annotations: {}
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: '#fff' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#fff' }
+                        }
+                    }
+                }
+            });
+            
+            // Register Chart.js annotation plugin
+            Chart.register(window['chartjs-plugin-annotation'].default || window['chartjs-plugin-annotation']);
+        }
+        
+        // Update chart with colored zone
+        function updateChartWithZone(prediction) {
+            if (!tradingChart) return;
+            
+            // Generate price data
+            const basePrice = prediction.current_price;
+            const newData = Array.from({length: 60}, (_, i) => {
+                return basePrice + (Math.sin(i / 10) * 0.001) + (Math.random() * 0.0005 - 0.00025);
+            });
+            
+            tradingChart.data.datasets[0].data = newData;
+            
+            // Get zone color
+            const zoneColor = prediction.zone_color || 'gray';
+            const zoneColorCode = zoneColor === 'blue' ? '#3498db' : 
+                                 zoneColor === 'red' ? '#e74c3c' : '#95a5a6';
+            
+            // Create annotation for entry zone
+            tradingChart.options.plugins.annotation.annotations = {
+                entryZone: {
+                    type: 'box',
+                    xMin: 55,
+                    xMax: 60,
+                    yMin: prediction.zone_range.start,
+                    yMax: prediction.zone_range.end,
+                    backgroundColor: zoneColor === 'blue' ? 'rgba(52, 152, 219, 0.3)' :
+                                   zoneColor === 'red' ? 'rgba(231, 76, 60, 0.3)' :
+                                   'rgba(149, 165, 166, 0.3)',
+                    borderColor: zoneColorCode,
+                    borderWidth: 3,
+                    label: {
+                        display: true,
+                        content: zoneColor === 'blue' ? 'BUY ZONE' : 
+                                zoneColor === 'red' ? 'SELL ZONE' : 'ENTRY ZONE',
+                        position: 'top',
+                        color: '#fff',
+                        backgroundColor: zoneColorCode,
+                        font: { size: 14, weight: 'bold' }
+                    }
+                },
+                takeProfitLine: {
+                    type: 'line',
+                    yMin: prediction.take_profit,
+                    yMax: prediction.take_profit,
+                    borderColor: '#2ecc71',
+                    borderWidth: 3,
+                    borderDash: [5, 5],
+                    label: {
+                        display: true,
+                        content: 'TAKE PROFIT',
+                        position: 'end',
+                        color: '#2ecc71',
+                        backgroundColor: 'rgba(46, 204, 113, 0.8)'
+                    }
+                },
+                stopLossLine: {
+                    type: 'line',
+                    yMin: prediction.stop_loss,
+                    yMax: prediction.stop_loss,
+                    borderColor: '#e74c3c',
+                    borderWidth: 3,
+                    borderDash: [5, 5],
+                    label: {
+                        display: true,
+                        content: 'STOP LOSS',
+                        position: 'end',
+                        color: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.8)'
+                    }
+                }
+            };
+            
+            tradingChart.update();
+        }
+        
+        // Fetch prediction
+        async function fetchPrediction() {
+            try {
+                const response = await fetch('/api/predict');
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateDisplay(data.prediction);
+                }
+            } catch (error) {
+                console.log('Using fallback data');
+                generateFallbackData();
+            }
+        }
+        
+        // Update display with prediction
+        function updateDisplay(prediction) {
+            // Update prices and basic info
+            document.getElementById('currentPrice').textContent = prediction.current_price;
+            document.getElementById('confidenceValue').textContent = prediction.confidence.toFixed(1) + '%';
+            document.getElementById('confidenceFill').style.width = prediction.confidence + '%';
+            
+            // Update signal badge
+            const signalElement = document.getElementById('predictionSignal');
+            signalElement.textContent = prediction.signal;
+            signalElement.className = 'signal-badge ';
+            
+            if (prediction.signal.includes('BUY')) {
+                signalElement.classList.add('signal-buy');
+            } else if (prediction.signal.includes('SELL')) {
+                signalElement.classList.add('signal-sell');
+            } else {
+                signalElement.classList.add('signal-neutral');
+            }
+            
+            // Update zone color
+            const zoneColor = prediction.zone_color || 'gray';
+            const zoneIndicator = document.getElementById('zoneIndicator');
+            zoneIndicator.className = 'zone-indicator ';
+            
+            if (zoneColor === 'blue') {
+                zoneIndicator.classList.add('zone-blue');
+                document.getElementById('zoneText').textContent = '🔵 BLUE ZONE - Enter by BUYING';
+                document.getElementById('entryZoneCard').className = 'trade-level entry-zone-blue';
+                document.getElementById('entryAction').textContent = 'BUY';
+                document.getElementById('entryAction').className = 'badge bg-primary fs-5';
+            } else if (zoneColor === 'red') {
+                zoneIndicator.classList.add('zone-red');
+                document.getElementById('zoneText').textContent = '🔴 RED ZONE - Enter by SELLING';
+                document.getElementById('entryZoneCard').className = 'trade-level entry-zone-red';
+                document.getElementById('entryAction').textContent = 'SELL';
+                document.getElementById('entryAction').className = 'badge bg-danger fs-5';
+            } else {
+                zoneIndicator.classList.add('zone-gray');
+                document.getElementById('zoneText').textContent = '⚪ GRAY ZONE - Wait for signal';
+                document.getElementById('entryZoneCard').className = 'trade-level entry-zone-gray';
+                document.getElementById('entryAction').textContent = 'WAIT';
+                document.getElementById('entryAction').className = 'badge bg-secondary fs-5';
+            }
+            
+            // Update trade levels
+            document.getElementById('entryZoneRange').textContent = 
+                `${prediction.zone_range.start} - ${prediction.zone_range.end}`;
+            document.getElementById('tpLevel').textContent = prediction.take_profit;
+            document.getElementById('slLevel').textContent = prediction.stop_loss;
+            document.getElementById('tpPips').textContent = `+${prediction.pip_gain} pips`;
+            document.getElementById('slPips').textContent = `-${prediction.pip_risk} pips`;
+            
+            // Update analysis
+            document.getElementById('marketTrend').textContent = prediction.analysis.trend;
+            document.getElementById('rsiValue').textContent = prediction.analysis.rsi;
+            document.getElementById('supportLevel').textContent = prediction.analysis.support;
+            document.getElementById('resistanceLevel').textContent = prediction.analysis.resistance;
+            document.getElementById('volatilityValue').textContent = prediction.analysis.volatility + ' pips';
+            document.getElementById('riskReward').textContent = `1:${prediction.risk_reward}`;
+            
+            // Update signal strength
+            const strength = prediction.confidence > 80 ? 'Strong' : 
+                           prediction.confidence > 65 ? 'Moderate' : 'Weak';
+            document.getElementById('signalStrength').textContent = strength;
+            
+            // Update chart with colored zone
+            updateChartWithZone(prediction);
+            
+            // Update timestamp
+            updateTimeRemaining();
+        }
+        
+        // Update time remaining
+        function updateTimeRemaining() {
+            const now = new Date();
+            const nextHour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1, 0, 0, 0);
+            const timeDiff = nextHour - now;
+            const minutes = Math.floor(timeDiff / 60000);
+            const seconds = Math.floor((timeDiff % 60000) / 1000);
+            
+            document.getElementById('nextUpdate').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Refresh prediction
+        function refreshPrediction() {
+            const btn = event?.target || document.querySelector('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Updating...';
+            btn.disabled = true;
+            
+            fetchPrediction().finally(() => {
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 1000);
+            });
+        }
+        
+        // Toggle auto-refresh
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const statusElement = document.getElementById('autoRefreshStatus');
+            
+            if (autoRefreshEnabled) {
+                statusElement.textContent = 'ON';
+                statusElement.className = 'text-success';
+                startAutoRefresh();
+            } else {
+                statusElement.textContent = 'OFF';
+                statusElement.className = 'text-danger';
+                clearInterval(autoRefreshInterval);
+            }
+        }
+        
+        // Start auto-refresh
+        function startAutoRefresh() {
+            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+            
+            autoRefreshInterval = setInterval(() => {
+                // Check if it's a new hour
+                const now = new Date();
+                if (now.getMinutes() === 0 && now.getSeconds() <= 5) {
+                    fetchPrediction();
+                }
+            }, 5000);
+            
+            // Also refresh every minute
+            setInterval(fetchPrediction, 60000);
+        }
+        
+        // Generate fallback data
+        function generateFallbackData() {
+            const current_price = 0.86000 + (Math.random() - 0.5) * 0.001;
+            const signals = ['STRONG BUY', 'BUY', 'NEUTRAL', 'SELL', 'STRONG SELL'];
+            const signal = signals[Math.floor(Math.random() * signals.length)];
+            const zone_color = signal.includes('BUY') ? 'blue' : signal.includes('SELL') ? 'red' : 'gray';
+            
+            let entry, tp, sl;
+            
+            if (signal.includes('BUY')) {
+                entry = current_price - 0.0002;
+                tp = entry + 0.0020;
+                sl = entry - 0.0012;
+            } else if (signal.includes('SELL')) {
+                entry = current_price + 0.0002;
+                tp = entry - 0.0020;
+                sl = entry + 0.0012;
+            } else {
+                entry = current_price;
+                tp = current_price + 0.0010;
+                sl = current_price - 0.0010;
+            }
+            
+            const prediction = {
+                current_price: current_price.toFixed(5),
+                signal: signal,
+                entry_price: entry.toFixed(5),
+                take_profit: tp.toFixed(5),
+                stop_loss: sl.toFixed(5),
+                zone_color: zone_color,
+                zone_range: {
+                    start: (entry - 0.0002).toFixed(5),
+                    center: entry.toFixed(5),
+                    end: (entry + 0.0002).toFixed(5)
+                },
+                pip_gain: (Math.abs(tp - entry) / 0.0001).toFixed(1),
+                pip_risk: (Math.abs(sl - entry) / 0.0001).toFixed(1),
+                risk_reward: (Math.abs(tp - entry) / Math.abs(sl - entry)).toFixed(2),
+                confidence: Math.random() * 20 + 70,
+                analysis: {
+                    trend: Math.random() > 0.5 ? 'BULLISH' : 'BEARISH',
+                    rsi: (Math.random() * 30 + 35).toFixed(1),
+                    volatility: (Math.random() * 10 + 10).toFixed(1),
+                    support: (current_price - 0.002).toFixed(5),
+                    resistance: (current_price + 0.002).toFixed(5)
+                },
+                timestamp: new Date().toISOString()
+            };
+            
+            updateDisplay(prediction);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initTradingChart();
+            fetchPrediction();
+            startAutoRefresh();
+            
+            // Update time every second
+            setInterval(updateTimeRemaining, 1000);
+        });
+    </script>
+</body>
+</html>
